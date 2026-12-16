@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 import { LoadingScreen } from "@/components/common/LoadingSpinner";
 import { getTVShowDetails, getSeasonDetails } from "@/lib/tmdb";
-import { getTVServers } from "@/lib/providers";
+import { getTVServers, getMovieBoxTVServers } from "@/lib/providers";
 
 const WatchTV = () => {
   const { id, season, episode } = useParams<{
@@ -27,20 +27,29 @@ const WatchTV = () => {
     enabled: !!tvId,
   });
 
-  const { data: servers, isLoading: serversLoading } = useQuery({
-    queryKey: ["tv-servers", tvId, seasonNum, episodeNum, show?.name, show?.first_air_date],
-    queryFn: () => getTVServers(tvId, seasonNum, episodeNum, show?.name, show?.first_air_date),
+  const { data: servers } = useQuery({
+    queryKey: ["tv-servers", tvId, seasonNum, episodeNum],
+    queryFn: () => getTVServers(tvId, seasonNum, episodeNum),
     enabled: !!show,
   });
 
-  if (showLoading || seasonLoading || serversLoading) return <LoadingScreen />;
+  const { data: movieBoxServers } = useQuery({
+    queryKey: ["moviebox-tv-servers", tvId, seasonNum, episodeNum, show?.name, show?.first_air_date],
+    queryFn: () => getMovieBoxTVServers(show!.name, seasonNum, episodeNum, show!.first_air_date),
+    enabled: !!show,
+    staleTime: 1000 * 60 * 30,
+    retry: false,
+  });
+
+  if (showLoading || seasonLoading) return <LoadingScreen />;
   if (!show) return <div>TV Show not found</div>;
 
   const currentEpisode = seasonData?.episodes?.find(
     (ep) => ep.episode_number === episodeNum
   );
 
-  const initialUrl = servers?.[0]?.url || "";
+  const availableServers = [...(servers || []), ...(movieBoxServers || [])];
+  const initialUrl = availableServers[0]?.url || "";
   const title = `${show.name} - S${seasonNum}E${episodeNum}${currentEpisode ? `: ${currentEpisode.name}` : ""
     }`;
 
@@ -49,7 +58,7 @@ const WatchTV = () => {
       initialUrl={initialUrl}
       title={title}
       backUrl={`/tv/${tvId}`}
-      servers={servers}
+      servers={availableServers}
     />
   );
 };
