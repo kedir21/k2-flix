@@ -16,8 +16,8 @@ const WatchMovie = () => {
   });
 
   const { data: servers, isLoading: serversLoading } = useQuery({
-    queryKey: ["movie-servers", movieId],
-    queryFn: () => getMovieServers(movieId),
+    queryKey: ["movie-servers", movieId, movie?.title, movie?.release_date],
+    queryFn: () => getMovieServers(movieId, movie?.title, movie?.release_date),
     enabled: !!movie,
   });
 
