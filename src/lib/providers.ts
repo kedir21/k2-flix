@@ -10,52 +10,50 @@ export interface VideoServer {
 
 const RIVESTREAM_BASE = "https://rivestream.org";
 
-export const getMovieServers = async (
-    tmdbId: number,
-    title?: string,
+export const getMovieServers = (tmdbId: number): VideoServer[] => [{
+    name: "RiveStream (Main)",
+    url: `${RIVESTREAM_BASE}/embed?type=movie&id=${tmdbId}`,
+    downloadUrl: `${RIVESTREAM_BASE}/download?type=movie&id=${tmdbId}`,
+    type: "embed",
+}];
+
+export const getMovieBoxMovieServers = async (
+    title: string,
     releaseDate?: string,
 ): Promise<VideoServer[]> => {
-    const servers: VideoServer[] = [{
-        name: "RiveStream (Main)",
-        url: `${RIVESTREAM_BASE}/embed?type=movie&id=${tmdbId}`,
-        downloadUrl: `${RIVESTREAM_BASE}/download?type=movie&id=${tmdbId}`,
-        type: "embed",
-    }];
-
-    if (title) {
-        try {
-            const year = releaseDate ? new Date(releaseDate).getFullYear() : undefined;
-            const movieBox = await findMovieBoxPlayback(title, "movie", 0, 0, year);
-            servers.push(...movieBox.servers);
-        } catch (error) {
-            console.warn("MovieBox source unavailable:", error);
-        }
+    try {
+        const year = releaseDate ? new Date(releaseDate).getFullYear() : undefined;
+        const result = await findMovieBoxPlayback(title, "movie", 0, 0, year);
+        return result.servers;
+    } catch (error) {
+        console.warn("MovieBox movie source unavailable:", error);
+        return [];
     }
-    return servers;
 };
 
-export const getTVServers = async (
+export const getTVServers = (
     tmdbId: number,
     season: number,
     episode: number,
-    title?: string,
+): VideoServer[] => [{
+    name: "RiveStream (Main)",
+    url: `${RIVESTREAM_BASE}/embed?type=tv&id=${tmdbId}&season=${season}&episode=${episode}`,
+    downloadUrl: `${RIVESTREAM_BASE}/download?type=tv&id=${tmdbId}&season=${season}&episode=${episode}`,
+    type: "embed",
+}];
+
+export const getMovieBoxTVServers = async (
+    title: string,
+    season: number,
+    episode: number,
     firstAirDate?: string,
 ): Promise<VideoServer[]> => {
-    const servers: VideoServer[] = [{
-        name: "RiveStream (Main)",
-        url: `${RIVESTREAM_BASE}/embed?type=tv&id=${tmdbId}&season=${season}&episode=${episode}`,
-        downloadUrl: `${RIVESTREAM_BASE}/download?type=tv&id=${tmdbId}&season=${season}&episode=${episode}`,
-        type: "embed",
-    }];
-
-    if (title) {
-        try {
-            const year = firstAirDate ? new Date(firstAirDate).getFullYear() : undefined;
-            const movieBox = await findMovieBoxPlayback(title, "tv", season, episode, year);
-            servers.push(...movieBox.servers);
-        } catch (error) {
-            console.warn("MovieBox source unavailable:", error);
-        }
+    try {
+        const year = firstAirDate ? new Date(firstAirDate).getFullYear() : undefined;
+        const result = await findMovieBoxPlayback(title, "tv", season, episode, year);
+        return result.servers;
+    } catch (error) {
+        console.warn("MovieBox TV source unavailable:", error);
+        return [];
     }
-    return servers;
 };
