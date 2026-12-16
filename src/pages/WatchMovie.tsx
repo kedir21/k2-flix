@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 import { LoadingScreen } from "@/components/common/LoadingSpinner";
 import { getMovieDetails } from "@/lib/tmdb";
-import { getMovieServers } from "@/lib/providers";
+import { getMovieServers, getMovieBoxMovieServers } from "@/lib/providers";
 
 const WatchMovie = () => {
   const { id } = useParams<{ id: string }>();
@@ -15,23 +15,32 @@ const WatchMovie = () => {
     enabled: !!movieId,
   });
 
-  const { data: servers, isLoading: serversLoading } = useQuery({
-    queryKey: ["movie-servers", movieId, movie?.title, movie?.release_date],
-    queryFn: () => getMovieServers(movieId, movie?.title, movie?.release_date),
+  const { data: servers } = useQuery({
+    queryKey: ["movie-servers", movieId],
+    queryFn: () => getMovieServers(movieId),
     enabled: !!movie,
   });
 
-  if (movieLoading || serversLoading) return <LoadingScreen />;
+  const { data: movieBoxServers } = useQuery({
+    queryKey: ["moviebox-movie-servers", movieId, movie?.title, movie?.release_date],
+    queryFn: () => getMovieBoxMovieServers(movie!.title, movie!.release_date),
+    enabled: !!movie,
+    staleTime: 1000 * 60 * 30,
+    retry: false,
+  });
+
+  if (movieLoading) return <LoadingScreen />;
   if (!movie) return <div>Movie not found</div>;
 
-  const initialUrl = servers?.[0]?.url || "";
+  const availableServers = [...(servers || []), ...(movieBoxServers || [])];
+  const initialUrl = availableServers[0]?.url || "";
 
   return (
     <VideoPlayer
       initialUrl={initialUrl}
       title={movie.title}
       backUrl={`/movie/${movieId}`}
-      servers={servers}
+      servers={availableServers}
     />
   );
 };
