@@ -28,8 +28,8 @@ const WatchTV = () => {
   });
 
   const { data: servers, isLoading: serversLoading } = useQuery({
-    queryKey: ["tv-servers", tvId, seasonNum, episodeNum],
-    queryFn: () => getTVServers(tvId, seasonNum, episodeNum),
+    queryKey: ["tv-servers", tvId, seasonNum, episodeNum, show?.name, show?.first_air_date],
+    queryFn: () => getTVServers(tvId, seasonNum, episodeNum, show?.name, show?.first_air_date),
     enabled: !!show,
   });
 
