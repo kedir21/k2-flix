@@ -9,6 +9,7 @@ interface VideoServer {
   url: string;
   downloadUrl?: string;
   type: "embed" | "direct";
+  subtitles?: { language: string; url: string }[];
 }
 
 interface VideoPlayerProps {
@@ -217,7 +218,18 @@ export const VideoPlayer = ({
                 onLoadStart={() => setIsLoading(true)}
                 onLoadedData={() => setIsLoading(false)}
                 onError={() => setIsLoading(false)}
-              />
+              >
+                {(servers.find((server) => server.url === currentUrl)?.subtitles || []).map((subtitle, index) => (
+                  <track
+                    key={`${subtitle.url}-${index}`}
+                    kind="subtitles"
+                    src={subtitle.url}
+                    srcLang={subtitle.language.toLowerCase().slice(0, 2) || "en"}
+                    label={subtitle.language}
+                    default={index === 0}
+                  />
+                ))}
+              </video>
             </div>
           )}
         </div>
